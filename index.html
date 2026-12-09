@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#79b98d"><title>Mijn Eigen Town – eerste speelwereld</title>
+<style>
+:root{--ink:#29483b;--green:#4d9b70;--gold:#f3bd55;--cream:#fff8e9}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#d9ebd9;color:var(--ink);touch-action:none}
+#app{height:100%;max-width:980px;margin:auto;display:flex;flex-direction:column;background:#eaf3e4;box-shadow:0 0 35px #254a3520}
+header{height:58px;flex-shrink:0;background:linear-gradient(110deg,#3e805f,#75b98a);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 13px;z-index:3;box-shadow:0 3px 12px #29483b35}
+.logo{font-size:17px;font-weight:950;letter-spacing:-.6px}.logo small{display:block;font-size:8px;letter-spacing:1.6px;opacity:.85}
+.resources{display:flex;gap:6px}.pill{background:#ffffffdf;color:#345a48;padding:6px 9px;border-radius:20px;font-size:12px;font-weight:900;white-space:nowrap}
+#worldWrap{position:relative;flex:1;min-height:180px;overflow:hidden;background:linear-gradient(#bfe2c4,#e4edc8)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#quest{position:absolute;top:10px;left:10px;background:#fffaf0ed;border:1px solid #fff;border-radius:14px;padding:9px 11px;max-width:min(65%,260px);box-shadow:0 5px 16px #2e583323;pointer-events:none}
+#quest b{display:block;font-size:12px}#quest span{display:block;font-size:10px;color:#718177;margin-top:2px;line-height:1.3}
+#bubble{position:absolute;top:10px;right:10px;background:#fff;border-radius:14px;padding:8px 10px;box-shadow:0 5px 16px #2e583323;font-size:11px;font-weight:850;max-width:120px;text-align:center;pointer-events:none}
+#bottom{flex-shrink:0;background:#fdfbf4;border-radius:18px 18px 0 0;padding:9px 11px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -5px 20px #2d51351c;z-index:4;max-height:43vh;overflow:auto}
+.tabs{display:flex;gap:7px;margin-bottom:8px}.tab{border:0;border-radius:12px;background:#edf3e8;padding:8px 12px;font-size:11px;font-weight:900;color:#607568;flex:1}.tab.active{background:#4d956e;color:#fff}
+.panel{display:none}.panel.active{display:block}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.action{border:0;border-radius:12px;background:#f0f5e9;padding:8px 3px;min-height:63px;color:#345746;font-size:10px;font-weight:850;box-shadow:inset 0 -3px #dce8d9}.action .ico{display:block;font-size:23px;margin-bottom:3px}.action:disabled{opacity:.35}
+.orders{display:flex;gap:7px;overflow-x:auto;padding-bottom:3px}.order{min-width:170px;max-width:220px;background:#fff8e9;border:1px solid #f0e2c7;border-radius:13px;padding:8px;display:grid;grid-template-columns:34px 1fr;gap:6px;position:relative}.face{font-size:25px;background:#f5e7cc;border-radius:10px;display:grid;place-items:center}.order b{font-size:11px}.order small{display:block;font-size:10px;color:#758176;margin-top:2px}.order button{grid-column:1/3;border:0;border-radius:8px;background:#e9b64d;padding:7px;font-size:10px;font-weight:900;color:#493b1e}.order button:disabled{opacity:.35}.time{position:absolute;top:7px;right:7px;font-size:9px;color:#b56c4c;font-weight:900}
+.status{font-size:11px;color:#718177;display:flex;justify-content:space-between;gap:10px;margin-top:7px}
+#toast{position:absolute;bottom:calc(44vh + 8px);left:50%;transform:translate(-50%,10px);background:#29483b;color:#fff;padding:9px 14px;border-radius:24px;font-size:11px;font-weight:850;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap;z-index:8}#toast.show{opacity:1;transform:translate(-50%,0)}
+#help{font-size:10px;color:#829187;text-align:center;margin-top:7px}
+@media(min-width:700px){#bottom{max-height:260px;padding:12px 18px}.actions{max-width:700px}.order{min-width:210px}header{height:64px}}
+</style></head>
+<body><div id="app">
+<header><div class="logo">🌻 Mijn Eigen Town<small>JOUW DORP • JOUW BEDRIJF</small></div><div class="resources"><div class="pill">🪙 <span id="coins">120</span></div><div class="pill">🌽 <span id="corn">2</span></div><div class="pill">🥚 <span id="eggs">0</span></div></div></header>
+<div id="worldWrap"><canvas id="world"></canvas><div id="quest"><b>📦 Eerste bestelling</b><span>De klant wil 2 eieren. Oogst maïs, voer de kippen en verzamel de eieren.</span></div><div id="bubble">👩 Klant wacht…</div><div id="toast"></div></div>
+<div id="bottom">
+<div class="tabs"><button class="tab active" data-tab="farm">🌱 Boerderij</button><button class="tab" data-tab="orders">📋 Bestellingen</button><button class="tab" data-tab="manage">⚙️ Bedrijf</button></div>
+<div class="panel active" id="farm">
+<div class="actions">
+<button class="action" id="harvest"><span class="ico">🌽</span>Maïs oogsten</button>
+<button class="action" id="feed"><span class="ico">🌾</span>Kippen voeren</button>
+<button class="action" id="collect"><span class="ico">🥚</span>Eieren pakken</button>
+<button class="action" id="upgrade"><span class="ico">🧑‍🌾</span>Hulp inhuren</button>
+</div><div class="status"><span id="fieldStatus">Maïs is klaar om te oogsten.</span><span id="workerStatus">1 boer(in)</span></div>
+</div>
+<div class="panel" id="orders"><div class="orders" id="orderList"></div><div class="status"><span>Klanten wachten niet eeuwig.</span><span id="orderStatus">1 bestelling actief</span></div></div>
+<div class="panel" id="manage">
+<div class="actions">
+<button class="action" id="buyMachine"><span class="ico">🚜</span>Oogstmachine<br>🪙 180</button>
+<button class="action" id="buyBelt"><span class="ico">🥚</span>Eierband<br>🪙 160</button>
+<button class="action" id="buyKeeper"><span class="ico">🐔</span>Kippenhulp<br>🪙 110</button>
+<button class="action" id="buyField"><span class="ico">🌽</span>Groter veld<br>🪙 140</button>
+</div><div id="manageText" class="status"><span>Investeer in machines om werk uit handen te geven.</span></div>
+</div>
+<div id="help">Sleep om rond te kijken · knijp of gebruik scroll om in/uit te zoomen · tik op gebouwen voor interactie</div>
+</div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('world'),ctx=canvas.getContext('2d'),wrap=document.getElementById('worldWrap');
+let dpr= Math.min(2,window.devicePixelRatio||1),vw=0,vh=0,cam={x:0,y:0,z:1};
+const state={coins:120,corn:2,eggs:0,xp:0,level:1,fieldReady:0,coopReady:0,eggReady:0,worker:false,keeper:false,machine:false,belt:false,bigField:false,orders:[],seq:0,logs:[]};
+const now=()=>Date.now(),grow=14000,lay=18000;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const world={tiles:9,tw:92,th:48};
+function resize(){let r=wrap.getBoundingClientRect();vw=r.width;vh=r.height;canvas.width=Math.round(vw*dpr);canvas.height=Math.round(vh*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);cam.x=vw*.51;cam.y=vh*.38;draw()}
+window.addEventListener('resize',resize);
+function iso(x,y,z=0){return {x:cam.x+(x-y)*world.tw*.5*cam.z,y:cam.y+(x+y)*world.th*.5*cam.z-z*cam.z}}
+function poly(points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}}
+function ellipse(x,y,rx,ry,fill){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill()}
+function rr(x,y,w,h,r,fill){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill()}
+function tile(x,y,color){let p=iso(x,y);let w=world.tw*cam.z/2,h=world.th*cam.z/2;poly([{x:p.x,y:p.y-h},{x:p.x+w,y:p.y},{x:p.x,y:p.y+h},{x:p.x-w,y:p.y}],color,'#ffffff27')}
+function shadow(x,y,rx,ry){ellipse(x,y,rx,ry,'#426b4a38')}
+function tree(x,y,s=1){let p=iso(x,y);shadow(p.x,p.y+5*cam.z,18*s*cam.z,8*s*cam.z);ctx.save();ctx.translate(p.x,p.y);ctx.scale(cam.z*s,cam.z*s);rr(-4,-25,8,27,3,'#8a603e');ellipse(-8,-30,16,17,'#4e9661');ellipse(7,-36,17,19,'#65aa6d');ellipse(0,-48,14,16,'#7cbd77');ellipse(-5,-52,4,3,'#a4d68a');ctx.restore()}
+function building(x,y,w,h,base,roof,accent,label){let p=iso(x,y);let z=cam.z;shadow(p.x,p.y+8*z,w*1.1*z,13*z);
+ // walls
+ poly([{x:p.x-w*z/2,y:p.y-h*z},{x:p.x+w*z/2,y:p.y-h*z},{x:p.x+w*z/2,y:p.y},{x:p.x-w*z/2,y:p.y}],base);
+ // side face
+ poly([{x:p.x+w*z/2,y:p.y-h*z},{x:p.x+w*z/2+17*z,y:p.y-h*z-10*z},{x:p.x+w*z/2+17*z,y:p.y-10*z},{x:p.x+w*z/2,y:p.y}],shade(base,-24));
+ // roof
+ poly([{x:p.x-w*z/2-5*z,y:p.y-h*z},{x:p.x,y:p.y-h*z-30*z},{x:p.x+w*z/2+5*z,y:p.y-h*z}],roof,'#ffffff55');
+ poly([{x:p.x-w*z/2-5*z,y:p.y-h*z},{x:p.x,y:p.y-h*z+17*z},{x:p.x,y:p.y-h*z-30*z}],shade(roof,-25));
+ // windows door
+ rr(p.x-w*z*.29,p.y-h*z*.68,13*z,17*z,2*z,'#bde6dc');rr(p.x+w*z*.12,p.y-h*z*.68,13*z,17*z,2*z,'#bde6dc');rr(p.x-7*z,p.y-27*z,15*z,27*z,3*z,accent);
+ // sign
+ rr(p.x-29*z,p.y-h*z-17*z,58*z,14*z,5*z,'#fff5dc');ctx.fillStyle='#4b5c45';ctx.font=`bold ${8*z}px system-ui`;ctx.textAlign='center';ctx.fillText(label,p.x,p.y-h*z-7*z);
+}
+function shade(hex,amt){let n=parseInt(hex.slice(1),16),r=clamp((n>>16)+amt,0,255),g=clamp(((n>>8)&255)+amt,0,255),b=clamp((n&255)+amt,0,255);return '#'+(1<<24|r<<16|g<<8|b).toString(16).slice(1)}
+function cornPlant(x,y,stage){let p=iso(x,y);let z=cam.z;shadow(p.x,p.y+4*z,8*z,4*z);ctx.save();ctx.translate(p.x,p.y);ctx.scale(z,z);let ht=stage===0?8:stage===1?17:25;for(let i=-1;i<=1;i++){ctx.strokeStyle='#47894f';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(i*7,-ht*.65,i*11,-ht);ctx.stroke()}if(stage===2){ellipse(0,-ht*.4,4,7,'#e4b947')}ctx.restore()}
+function chicken(x,y,t){let p=iso(x+Math.sin(t*.001+x)*.10,y+Math.cos(t*.0015+y)*.08);let z=cam.z;shadow(p.x,p.y+4*z,10*z,4*z);ctx.save();ctx.translate(p.x,p.y);ctx.scale(z,z);ellipse(0,-8,8,7,'#fff9e9');ellipse(6,-13,4,4,'#fff');ellipse(8,-14,1.3,1.3,'#273b31');poly([{x:9,y:-12},{x:15,y:-10},{x:9,y:-8}],'#e9a344');ellipse(2,-16,2,3,'#df725d');ctx.restore()}
+function worker(x,y,t){let p=iso(x+Math.sin(t*.0008)*.16,y+Math.cos(t*.0008)*.12);let z=cam.z;shadow(p.x,p.y+3*z,8*z,4*z);ctx.save();ctx.translate(p.x,p.y);ctx.scale(z,z);ellipse(0,-12,6,7,'#efc09b');rr(-7,-8,14,13,4,'#4d83bb');rr(-7,-19,14,4,2,'#e5bd52');ctx.restore()}
+function conveyor(){let a=iso(4.0,2.4),b=iso(5.15,2.4);ctx.strokeStyle='#6b7d75';ctx.lineWidth=13*cam.z;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.strokeStyle='#cbd6c7';ctx.lineWidth=8*cam.z;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();let q=(now()%2600)/2600;for(let i=0;i<3;i++){let f=(q+i/3)%1,x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f-5*cam.z;ellipse(x,y,4*cam.z,5*cam.z,'#fff8df');ellipse(x,y-2*cam.z,2*cam.z,2*cam.z,'#e8c99a')}}
+function draw(){
+ if(!vw)return;ctx.clearRect(0,0,vw,vh);
+ let sky=ctx.createLinearGradient(0,0,0,vh);sky.addColorStop(0,'#b9dfc5');sky.addColorStop(.52,'#d7e9bc');sky.addColorStop(1,'#a9d08e');ctx.fillStyle=sky;ctx.fillRect(0,0,vw,vh);
+ // distant rolling hills
+ ellipse(vw*.12,vh*.19,vw*.34,vh*.12,'#9bce9b');ellipse(vw*.82,vh*.16,vw*.35,vh*.13,'#8fc58f');
+ // checkerboard farm plot
+ for(let s=0;s<17;s++)for(let y=0;y<9;y++){let x=s-y;if(x<0||x>=9)continue;tile(x,y,(x+y)%2?'#91c982':'#9dce89')}
+ // dirt path
+ let pts=[iso(-.3,4.7),iso(2,4.5),iso(4.5,4.8),iso(7.7,4.4)];ctx.strokeStyle='#d5bd8d';ctx.lineWidth=24*cam.z;ctx.lineCap='round';ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.strokeStyle='#e7d6ae';ctx.lineWidth=15*cam.z;ctx.stroke();
+ // pond
+ let pond=iso(7,1);ellipse(pond.x,pond.y,39*cam.z,18*cam.z,'#69b9c5');ellipse(pond.x-5*cam.z,pond.y-3*cam.z,21*cam.z,5*cam.z,'#a5e1d8');
+ // orchard
+ [[0,0],[1,0],[0,2],[7,0],[8,2],[8,5],[1,7],[6,7]].forEach((v,i)=>tree(v[0],v[1],i%3===0?1.12:.9));
+ // corn field 3x3 rows
+ for(let x=0;x<3;x++)for(let y=0;y<3;y++)cornPlant(1.0+x*.34,1.0+y*.35,state.fieldReady>now()?1:2);
+ // coop and farm shop
+ building(3.2,1.5,62,54,'#f1d7a8','#bd7650','#86563d','KIPPENHOK');
+ building(5.45,3.0,70,62,'#f0d7a4','#c96e50','#8d583c','EIERWINKEL');
+ // pen fence
+ let f1=iso(2.65,1.0),f2=iso(4.2,1.0),f3=iso(4.2,2.3),f4=iso(2.65,2.3);ctx.strokeStyle='#f4e3bf';ctx.lineWidth=4*cam.z;ctx.beginPath();[f1,f2,f3,f4,f1].forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+ for(let i=0;i<4;i++){let p=iso(2.8+i*.36,2.0);ctx.fillStyle='#f7e8ca';ctx.fillRect(p.x-1.5*cam.z,p.y-10*cam.z,3*cam.z,12*cam.z)}
+ // conveyor between coop and shop
+ conveyor();
+ // chicken flock
+ for(let i=0;i<5;i++)chicken(3.0+(i%3)*.33,1.65+Math.floor(i/3)*.3,now()+i*400);
+ // egg storage basket
+ let basket=iso(4.45,2.25);rr(basket.x-11*cam.z,basket.y-12*cam.z,23*cam.z,15*cam.z,5*cam.z,'#b77d45');for(let i=0;i<Math.min(3,state.eggs);i++)ellipse(basket.x-5*cam.z+i*7*cam.z,basket.y-13*cam.z,3.5*cam.z,4.5*cam.z,'#fff4d8');
+ worker(2.2,3.4,now());
+ // flowers / stones
+ for(let i=0;i<13;i++){let x=(i*1.73)%8,y=(i*2.37+5)%8,p=iso(x,y);if(i%3===0){ellipse(p.x,p.y,2.2*cam.z,2.2*cam.z,'#e9a5a0');ellipse(p.x+3*cam.z,p.y-2*cam.z,2*cam.z,2*cam.z,'#fff1c8')}}
+ // click hotspots
+ ctx.textAlign='center';ctx.font=`bold ${10*cam.z}px system-ui`;
+ let p=iso(2,1.5);if(state.fieldReady>now()){tag(p.x,p.y-45*cam.z,'GROEIT');}else tag(p.x,p.y-45*cam.z,'KLAAR OM TE OOGSTEN');
+ let k=iso(3.2,1.5);tag(k.x,k.y-61*cam.z,state.coopReady>now()?'KIPPEN ETEN':state.eggReady>now()?'EIEREN KLAAR':'VOER KIPPEN');
+ let shop=iso(5.45,3);tag(shop.x,shop.y-70*cam.z,'BESTELLINGEN');
+}
+function tag(x,y,t){ctx.font=`800 ${Math.max(8,9*cam.z)}px system-ui`;let w=ctx.measureText(t).width+14;rr(x-w/2,y-9,w,18,8,'#fff8e8e8');ctx.fillStyle='#4e6655';ctx.textAlign='center';ctx.fillText(t,x,y+3)}
+function toast(t){let el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),1900)}
+function log(t){state.logs.unshift(t);state.logs=state.logs.slice(0,8)}
+function persist(){try{localStorage.setItem('town_v3',JSON.stringify(state))}catch(e){}}
+function update(){
+ $('coins').textContent=state.coins;$('corn').textContent=state.corn;$('eggs').textContent=state.eggs;
+ $('harvest').disabled=state.machine||state.fieldReady>now();
+ $('harvest').innerHTML='<span class="ico">🌽</span>'+(state.machine?'Automatisch':state.fieldReady>now()?'Maïs groeit':'Maïs oogsten');
+ $('feed').disabled=state.corn<1||state.coopReady>now()||state.eggReady>now();
+ $('collect').disabled=!state.eggReady||state.eggReady>now();
+ $('fieldStatus').textContent=state.machine?'Oogstmachine werkt automatisch.':state.fieldReady>now()?'Maïs groeit nog '+Math.ceil((state.fieldReady-now())/1000)+' sec.':'Maïs is klaar om te oogsten.';
+ $('workerStatus').textContent=(state.worker?'2':'1')+' medewerker(s) · '+(state.keeper?'kippenhulp actief':'kippen verzorgen: handmatig');
+ $('orderStatus').textContent=state.orders.length+' bestelling(en) actief';
+ $('orderList').innerHTML=state.orders.map(o=>{let left=Math.max(0,Math.ceil((o.deadline-now())/1000));return `<div class="order"><div class="face">${o.face}</div><div><b>${o.name} wil ${o.qty} eieren!</b><small>Beloning 🪙 ${o.reward} · ⭐ ${o.xp}</small><small class="time">⏱ ${left}s</small></div><button ${state.eggs<o.qty?'disabled':''} onclick="deliver(${o.id})">Bestelling leveren</button></div>`}).join('')||'<span class="small">Geen wachtende klanten.</span>';
+ $('buyMachine').disabled=state.machine;$('buyMachine').innerHTML='<span class="ico">🚜</span>'+(state.machine?'Machine actief':'Oogstmachine<br>🪙 180');
+ $('buyBelt').disabled=state.belt;$('buyBelt').innerHTML='<span class="ico">🥚</span>'+(state.belt?'Band actief':'Eierband<br>🪙 160');
+ $('buyKeeper').disabled=state.keeper;$('buyKeeper').innerHTML='<span class="ico">🐔</span>'+(state.keeper?'Aangenomen':'Kippenhulp<br>🪙 110');
+ $('buyField').disabled=state.bigField;$('buyField').innerHTML='<span class="ico">🌽</span>'+(state.bigField?'Veld uitgebreid':'Groter veld<br>🪙 140');
+ $('upgrade').disabled=state.worker;$('upgrade').innerHTML='<span class="ico">🧑‍🌾</span>'+(state.worker?'Hulp aangenomen':'Hulp inhuren');
+ $('manageText').innerHTML='<span>Personeel: '+(state.worker?'veldwerker · ':'')+(state.keeper?'kippenhulp':'nog uit te breiden')+'. Automatisering bespaart handwerk.</span>';
+ persist();
+}
+function addOrder(){let faces=['👩','👨','🧑','👵','👩‍🌾'],names=['Emma','Bram','Noor','Henk','Lotte'];let qty=2;state.orders.push({id:++state.seq,name:names[Math.floor(Math.random()*names.length)],face:faces[Math.floor(Math.random()*faces.length)],qty,reward:42,xp:20,deadline:now()+120000});}
+window.deliver=id=>{let o=state.orders.find(v=>v.id===id);if(!o||state.eggs<o.qty)return;state.eggs-=o.qty;state.coins+=o.reward;state.xp+=o.xp;state.orders=state.orders.filter(v=>v.id!==id);log('Bestelling van '+o.name+' geleverd.');toast('Klant tevreden! +'+o.reward+' munten');if(state.orders.length<2)addOrder();update()};
+function harvest(){if(state.machine||state.fieldReady>now())return;if(state.worker){state.corn+=3;toast('Je veldwerker helpt: +3 maïs 🌽')}else{state.corn+=2;toast('+2 maïs 🌽')}state.fieldReady=now()+grow;log('Maïs geoogst.');update()}
+function feed(){if(state.corn<1||state.coopReady>now()||state.eggReady>now())return;state.corn--;state.coopReady=now()+lay;state.eggReady=state.coopReady;toast('De kippen hebben voer gekregen.');log('Kippen gevoerd. Eieren zijn in productie.');update()}
+function collect(){if(!state.eggReady||state.eggReady>now())return;state.eggs+=state.keeper?3:2;state.eggReady=0;state.coopReady=0;toast('Eieren verzameld! 🥚');log('Eieren naar het verzamelpunt gebracht.');update()}
+$('harvest').onclick=harvest;$('feed').onclick=feed;$('collect').onclick=collect;
+$('upgrade').onclick=()=>{if(state.worker)return;if(state.coins<90){toast('Je hebt 90 munten nodig.');return}state.coins-=90;state.worker=true;toast('Veldwerker aangenomen!');log('Een veldwerker is aangenomen.');update()};
+function buy(key,cost,label){if(state[key])return;if(state.coins<cost){toast('Niet genoeg munten.');return}state.coins-=cost;state[key]=true;toast(label+' gekocht!');log(label+' is nu beschikbaar.');update()}
+$('buyMachine').onclick=()=>buy('machine',180,'Oogstmachine');$('buyBelt').onclick=()=>buy('belt',160,'Eiertransportband');$('buyKeeper').onclick=()=>buy('keeper',110,'Kippenhulp');$('buyField').onclick=()=>buy('bigField',140,'Groter veld');
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab))});
+let pointer=null,last=null,pinch=0;
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointer={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};last={x:e.clientX,y:e.clientY}});
+canvas.addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId)return;let dx=e.clientX-last.x,dy=e.clientY-last.y;if(Math.abs(e.clientX-pointer.x)+Math.abs(e.clientY-pointer.y)>5)pointer.moved=true;if(pointer.moved){cam.x+=dx;cam.y+=dy;draw()}last={x:e.clientX,y:e.clientY}});
+canvas.addEventListener('pointerup',e=>{if(!pointer)return;if(!pointer.moved){let r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let near=(a,b,rad)=>Math.hypot(x-a,y-b)<rad*cam.z;let field=iso(2,1.5),coop=iso(3.2,1.5),shop=iso(5.45,3);if(near(field.x,field.y,55))harvest();else if(near(coop.x,coop.y,58)){if(state.eggReady&&state.eggReady<=now())collect();else feed()}else if(near(shop.x,shop.y,70)){document.querySelector('[data-tab="orders"]').click();toast('De klanten wachten op hun eieren!')} }pointer=null;draw()});
+canvas.addEventListener('wheel',e=>{e.preventDefault();cam.z=clamp(cam.z+(e.deltaY<0?.08:-.08),.65,1.45);draw()},{passive:false});
+let lastUi=0;function frame(){let t=now();if(state.machine&&t>=state.fieldReady){state.corn+=2+(state.bigField?1:0);state.fieldReady=t+grow;log('De oogstmachine heeft maïs geoogst.');update()}if(state.belt&&state.eggReady&&t>=state.eggReady){state.eggs+=state.keeper?3:2;state.eggReady=0;state.coopReady=0;log('Eieren automatisch naar de toonbank vervoerd.');update()}state.orders=state.orders.filter(o=>{if(t>o.deadline){log(o.name+' werd ongeduldig en vertrok.');toast('Een klant is weggelopen!');return false}return true});if(state.orders.length===0)addOrder();draw();if(t-lastUi>500){update();lastUi=t}requestAnimationFrame(frame)}
+try{let old=JSON.parse(localStorage.getItem('town_v3'));if(old)Object.assign(state,old)}catch(e){}
+if(!state.orders.length)addOrder();resize();requestAnimationFrame(frame);
+})();
+</script></body></html>
