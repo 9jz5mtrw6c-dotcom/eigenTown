@@ -27,7 +27,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style></head>
 <body><div id="app">
 <header><div class="logo">🌻 Mijn Eigen Town<small>JOUW DORP • JOUW BEDRIJF</small></div><div class="resources"><div class="pill">🪙 <span id="coins">120</span></div><div class="pill">🌽 <span id="corn">2</span></div><div class="pill">🥚 <span id="eggs">0</span></div></div></header>
-<div id="worldWrap"><canvas id="world"></canvas><div id="quest"><b>📦 Eerste bestelling</b><span>De klant wil 2 eieren. Oogst maïs, voer de kippen en verzamel de eieren.</span></div><div id="bubble">👩 Klant wacht…</div><div id="toast"></div></div>
+<div id="worldWrap"><canvas id="world"></canvas><div id="fatal" style="display:none;position:absolute;inset:12px;background:#fff8e9;color:#6b382e;border:1px solid #e8c99a;border-radius:14px;padding:14px;font-size:13px;z-index:10;overflow:auto"><b>De speelwereld kon niet starten.</b><div id="fatalText" style="margin-top:8px"></div></div><div id="quest"><b>📦 Eerste bestelling</b><span>De klant wil 2 eieren. Oogst maïs, voer de kippen en verzamel de eieren.</span></div><div id="bubble">👩 Klant wacht…</div><div id="toast"></div></div>
 <div id="bottom">
 <div class="tabs"><button class="tab active" data-tab="farm">🌱 Boerderij</button><button class="tab" data-tab="orders">📋 Bestellingen</button><button class="tab" data-tab="manage">⚙️ Bedrijf</button></div>
 <div class="panel active" id="farm">
@@ -47,10 +47,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <button class="action" id="buyField"><span class="ico">🌽</span>Groter veld<br>🪙 140</button>
 </div><div id="manageText" class="status"><span>Investeer in machines om werk uit handen te geven.</span></div>
 </div>
-<div id="help">Sleep om rond te kijken · knijp of gebruik scroll om in/uit te zoomen · tik op gebouwen voor interactie</div>
+<div id="help">Sleep om rond te kijken · gebruik scroll om in/uit te zoomen · tik op gebouwen voor interactie</div>
 </div></div>
 <script>
 (()=>{
+const $=id=>document.getElementById(id);
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d'),wrap=document.getElementById('worldWrap');
 let dpr= Math.min(2,window.devicePixelRatio||1),vw=0,vh=0,cam={x:0,y:0,z:1};
 const state={coins:120,corn:2,eggs:0,xp:0,level:1,fieldReady:0,coopReady:0,eggReady:0,worker:false,keeper:false,machine:false,belt:false,bigField:false,orders:[],seq:0,logs:[]};
@@ -62,7 +63,15 @@ window.addEventListener('resize',resize);
 function iso(x,y,z=0){return {x:cam.x+(x-y)*world.tw*.5*cam.z,y:cam.y+(x+y)*world.th*.5*cam.z-z*cam.z}}
 function poly(points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}}
 function ellipse(x,y,rx,ry,fill){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill()}
-function rr(x,y,w,h,r,fill){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill()}
+function rr(x,y,w,h,r,fill){
+ ctx.beginPath();
+ const q=Math.max(0,Math.min(r,w/2,h/2));
+ ctx.moveTo(x+q,y);ctx.lineTo(x+w-q,y);ctx.quadraticCurveTo(x+w,y,x+w,y+q);
+ ctx.lineTo(x+w,y+h-q);ctx.quadraticCurveTo(x+w,y+h,x+w-q,y+h);
+ ctx.lineTo(x+q,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-q);
+ ctx.lineTo(x,y+q);ctx.quadraticCurveTo(x,y,x+q,y);
+ ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+ }
 function tile(x,y,color){let p=iso(x,y);let w=world.tw*cam.z/2,h=world.th*cam.z/2;poly([{x:p.x,y:p.y-h},{x:p.x+w,y:p.y},{x:p.x,y:p.y+h},{x:p.x-w,y:p.y}],color,'#ffffff27')}
 function shadow(x,y,rx,ry){ellipse(x,y,rx,ry,'#426b4a38')}
 function tree(x,y,s=1){let p=iso(x,y);shadow(p.x,p.y+5*cam.z,18*s*cam.z,8*s*cam.z);ctx.save();ctx.translate(p.x,p.y);ctx.scale(cam.z*s,cam.z*s);rr(-4,-25,8,27,3,'#8a603e');ellipse(-8,-30,16,17,'#4e9661');ellipse(7,-36,17,19,'#65aa6d');ellipse(0,-48,14,16,'#7cbd77');ellipse(-5,-52,4,3,'#a4d68a');ctx.restore()}
@@ -117,7 +126,14 @@ function draw(){
  // click hotspots
  ctx.textAlign='center';ctx.font=`bold ${10*cam.z}px system-ui`;
  let p=iso(2,1.5);if(state.fieldReady>now()){tag(p.x,p.y-45*cam.z,'GROEIT');}else tag(p.x,p.y-45*cam.z,'KLAAR OM TE OOGSTEN');
- let k=iso(3.2,1.5);tag(k.x,k.y-61*cam.z,state.coopReady>now()?'KIPPEN ETEN':state.eggReady>now()?'EIEREN KLAAR':'VOER KIPPEN');
+ let k=iso(3.2,1.5);
+ tag(k.x,k.y-61*cam.z,state.coopReady>now()?'KIPPEN ETEN':state.eggReady>now()?'EIEREN KLAAR':'VOER KIPPEN');
+ if(state.eggReady>now()){
+   const total=lay,remaining=state.eggReady-now(),progress=clamp(1-remaining/total,0,1);
+   const bw=54*cam.z,bh=6*cam.z,bx=k.x-bw/2,by=k.y-48*cam.z;
+   rr(bx,by,bw,bh,3*cam.z,'#ffffffdd');
+   rr(bx,by,bw*progress,bh,3*cam.z,'#e3ad42');
+ }
  let shop=iso(5.45,3);tag(shop.x,shop.y-70*cam.z,'BESTELLINGEN');
 }
 function tag(x,y,t){ctx.font=`800 ${Math.max(8,9*cam.z)}px system-ui`;let w=ctx.measureText(t).width+14;rr(x-w/2,y-9,w,18,8,'#fff8e8e8');ctx.fillStyle='#4e6655';ctx.textAlign='center';ctx.fillText(t,x,y+3)}
@@ -157,8 +173,36 @@ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);
 canvas.addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId)return;let dx=e.clientX-last.x,dy=e.clientY-last.y;if(Math.abs(e.clientX-pointer.x)+Math.abs(e.clientY-pointer.y)>5)pointer.moved=true;if(pointer.moved){cam.x+=dx;cam.y+=dy;draw()}last={x:e.clientX,y:e.clientY}});
 canvas.addEventListener('pointerup',e=>{if(!pointer)return;if(!pointer.moved){let r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let near=(a,b,rad)=>Math.hypot(x-a,y-b)<rad*cam.z;let field=iso(2,1.5),coop=iso(3.2,1.5),shop=iso(5.45,3);if(near(field.x,field.y,55))harvest();else if(near(coop.x,coop.y,58)){if(state.eggReady&&state.eggReady<=now())collect();else feed()}else if(near(shop.x,shop.y,70)){document.querySelector('[data-tab="orders"]').click();toast('De klanten wachten op hun eieren!')} }pointer=null;draw()});
 canvas.addEventListener('wheel',e=>{e.preventDefault();cam.z=clamp(cam.z+(e.deltaY<0?.08:-.08),.65,1.45);draw()},{passive:false});
-let lastUi=0;function frame(){let t=now();if(state.machine&&t>=state.fieldReady){state.corn+=2+(state.bigField?1:0);state.fieldReady=t+grow;log('De oogstmachine heeft maïs geoogst.');update()}if(state.belt&&state.eggReady&&t>=state.eggReady){state.eggs+=state.keeper?3:2;state.eggReady=0;state.coopReady=0;log('Eieren automatisch naar de toonbank vervoerd.');update()}state.orders=state.orders.filter(o=>{if(t>o.deadline){log(o.name+' werd ongeduldig en vertrok.');toast('Een klant is weggelopen!');return false}return true});if(state.orders.length===0)addOrder();draw();if(t-lastUi>500){update();lastUi=t}requestAnimationFrame(frame)}
-try{let old=JSON.parse(localStorage.getItem('town_v3'));if(old)Object.assign(state,old)}catch(e){}
-if(!state.orders.length)addOrder();resize();requestAnimationFrame(frame);
+let lastUi=0,stopped=false;
+function frame(){
+ if(stopped)return;
+ try{
+  let t=now();
+  if(state.machine&&t>=state.fieldReady){state.corn+=2+(state.bigField?1:0);state.fieldReady=t+grow;log('De oogstmachine heeft maïs geoogst.');update()}
+  if(state.belt&&state.eggReady&&t>=state.eggReady){state.eggs+=state.keeper?3:2;state.eggReady=0;state.coopReady=0;log('Eieren automatisch naar de toonbank vervoerd.');update()}
+  state.orders=state.orders.filter(o=>{if(t>o.deadline){log(o.name+' werd ongeduldig en vertrok.');toast('Een klant is weggelopen!');return false}return true});
+  if(state.orders.length===0)addOrder();
+  draw();
+  if(t-lastUi>500){update();lastUi=t}
+  requestAnimationFrame(frame);
+ }catch(err){
+  stopped=true;
+  const panel=$('fatal');
+  if(panel){panel.style.display='block';$('fatalText').textContent='Technische fout: '+(err&&err.message?err.message:String(err))+'. Herlaad de pagina. Als dit terugkomt, stuur deze melding door.'}
+  console.error(err);
+ }
+}
+try{
+ let old=JSON.parse(localStorage.getItem('town_v3'));
+ if(old&&typeof old==='object')Object.assign(state,old);
+}catch(e){}
+if(!Array.isArray(state.orders))state.orders=[];
+if(!Number.isFinite(state.coins))state.coins=120;
+if(!Number.isFinite(state.corn))state.corn=2;
+if(!Number.isFinite(state.eggs))state.eggs=0;
+if(!state.orders.length)addOrder();
+resize();
+update();
+requestAnimationFrame(frame);
 })();
 </script></body></html>
